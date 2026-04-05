@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NovaPharma — Drone Delivery Initiative</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700;900&family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+:root {
+  --cream: #F5F0EB;
+  --dark: #1A2332;
+  --red: #C8302A;
+  --red-light: #E85550;
+  --gold: #C9A96E;
+  --mid: #2E3F55;
+  --muted: #8A9BB0;
+  --border: rgba(200,48,42,0.2);
+  --card-bg: rgba(255,255,255,0.04);
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+html { scroll-behavior: smooth; }
+
+body {
+  font-family: 'DM Sans', sans-serif;
+  background: var(--dark);
+  color: var(--cream);
+  line-height: 1.65;
+  overflow-x: hidden;
+}
+
+/* ── NAV ── */
+nav {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 3rem;
+  height: 68px;
+  background: rgba(26,35,50,0.92);
+  backdrop-filter: blur(18px);
+  border-bottom: 1px solid var(--border);
+}
+
+.nav-logo {
+  display: flex; align-items: center; gap: 10px;
+  font-family: 'Playfair Display', serif;
+  font-size: 1.1rem; font-weight: 700; letter-spacing: 0.04em;
+  color: var(--cream);
+  text-decoration: none;
+}
+
+.nav-logo-mark {
+  width: 32px; height: 32px;
+  background: var(--red);
+  clip-path: polygon(50% 0%, 100% 25%, 100% 75%, 50% 100%, 0% 75%, 0% 25%);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; font-weight: 700; color: white;
+}
+
+.nav-links {
+  display: flex; gap: 2.5rem; list-style: none;
+}
+
+.nav-links a {
+  font-size: 0.78rem; font-weight: 500; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); text-decoration: none;
+  transition: color 0.3s;
+}
+.nav-links a:hover { color: var(--cream); }
+
+/* ── HERO ── */
+#hero {
+  min-height: 100vh;
+  display: grid; grid-template-columns: 1fr 1fr;
+  align-items: center;
+  padding: 100px 6rem 60px;
+  position: relative;
+  overflow: hidden;
+}
+
+.hero-bg {
+  position: absolute; inset: 0; z-index: 0;
+  background:
+    radial-gradient(ellipse 60% 80% at 70% 50%, rgba(200,48,42,0.08) 0%, transparent 60%),
+    radial-gradient(ellipse 40% 60% at 20% 80%, rgba(201,169,110,0.06) 0%, transparent 50%);
+}
+
+.hero-grid-lines {
+  position: absolute; inset: 0; z-index: 0;
+  background-image:
+    linear-gradient(rgba(200,48,42,0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(200,48,42,0.06) 1px, transparent 1px);
+  background-size: 60px 60px;
+  mask-image: radial-gradient(ellipse at center, rgba(0,0,0,0.4) 0%, transparent 70%);
+}
+
+.hero-content { position: relative; z-index: 1; }
+
+.hero-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--red); margin-bottom: 1.5rem;
+  display: flex; align-items: center; gap: 12px;
+}
+.hero-eyebrow::before {
+  content: ''; display: block; width: 40px; height: 1px; background: var(--red);
+}
+
+.hero-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(3rem, 5vw, 5.5rem);
+  font-weight: 900; line-height: 1.0;
+  margin-bottom: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.hero-title .accent { color: var(--red); display: block; }
+
+.hero-desc {
+  font-size: 1.05rem; color: var(--muted);
+  max-width: 500px; margin-bottom: 2.5rem;
+  line-height: 1.8;
+}
+
+.hero-cta {
+  display: flex; gap: 1rem; flex-wrap: wrap;
+}
+
+.btn {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 14px 28px; border-radius: 2px;
+  font-size: 0.82rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
+  text-decoration: none; cursor: pointer; border: none;
+  transition: all 0.3s;
+}
+
+.btn-primary {
+  background: var(--red); color: white;
+}
+.btn-primary:hover { background: var(--red-light); transform: translateY(-2px); }
+
+.btn-secondary {
+  background: transparent; color: var(--cream);
+  border: 1px solid rgba(245,240,235,0.25);
+}
+.btn-secondary:hover { border-color: var(--cream); transform: translateY(-2px); }
+
+.hero-stats {
+  display: grid; grid-template-columns: repeat(3, 1fr);
+  gap: 1px; margin-top: 4rem;
+  border: 1px solid var(--border);
+}
+
+.hero-stat {
+  padding: 1.5rem;
+  background: rgba(255,255,255,0.02);
+  border-right: 1px solid var(--border);
+}
+.hero-stat:last-child { border-right: none; }
+
+.hero-stat-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 2.2rem; font-weight: 700;
+  color: var(--cream); line-height: 1;
+}
+
+.hero-stat-num span { color: var(--red); }
+
+.hero-stat-label {
+  font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); margin-top: 0.4rem;
+}
+
+.hero-visual {
+  position: relative; z-index: 1;
+  display: flex; flex-direction: column; align-items: flex-end; gap: 1rem;
+}
+
+.hero-badge {
+  padding: 0.6rem 1.2rem;
+  background: rgba(200,48,42,0.12);
+  border: 1px solid rgba(200,48,42,0.3);
+  border-radius: 2px;
+  font-family: 'DM Mono', monospace;
+  font-size: 0.72rem; letter-spacing: 0.12em;
+  color: var(--red);
+}
+
+.hero-flow {
+  width: 100%;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--border);
+  padding: 2rem;
+  border-radius: 4px;
+  backdrop-filter: blur(10px);
+}
+
+.hero-flow h4 {
+  font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 1.5rem;
+}
+
+.flow-steps {
+  display: flex; align-items: center; gap: 0;
+}
+
+.flow-step {
+  flex: 1; text-align: center;
+  padding: 1rem 0.5rem;
+}
+
+.flow-icon {
+  width: 48px; height: 48px;
+  background: rgba(200,48,42,0.1);
+  border: 1px solid rgba(200,48,42,0.25);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 0.75rem;
+  font-size: 1.2rem;
+}
+
+.flow-step-label {
+  font-size: 0.78rem; font-weight: 600; color: var(--cream);
+}
+
+.flow-connector {
+  flex: 0.4; height: 1px; background: linear-gradient(90deg, rgba(200,48,42,0.4), rgba(200,48,42,0.1));
+  position: relative;
+}
+
+.flow-connector::after {
+  content: ''; position: absolute; right: -4px; top: -4px;
+  width: 8px; height: 8px;
+  border-top: 1px solid rgba(200,48,42,0.5);
+  border-right: 1px solid rgba(200,48,42,0.5);
+  transform: rotate(45deg);
+}
+
+/* ── SECTION BASE ── */
+section {
+  padding: 100px 6rem;
+}
+
+.section-header {
+  margin-bottom: 4rem;
+}
+
+.section-eyebrow {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.7rem; letter-spacing: 0.2em; text-transform: uppercase;
+  color: var(--red); margin-bottom: 1rem;
+  display: flex; align-items: center; gap: 12px;
+}
+.section-eyebrow::before {
+  content: ''; display: block; width: 30px; height: 1px; background: var(--red);
+}
+
+.section-title {
+  font-family: 'Playfair Display', serif;
+  font-size: clamp(2rem, 3.5vw, 3.2rem);
+  font-weight: 700; line-height: 1.15;
+  max-width: 600px;
+}
+
+/* ── OVERVIEW ── */
+#overview {
+  background: var(--cream);
+  color: var(--dark);
+}
+
+#overview .section-eyebrow { color: var(--red); }
+#overview .section-eyebrow::before { background: var(--red); }
+#overview .section-title { color: var(--dark); }
+
+.overview-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: start;
+}
+
+.overview-desc {
+  font-size: 1.1rem; color: #4A5568; line-height: 1.85; margin-bottom: 2rem;
+}
+
+.overview-tag {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 8px 16px;
+  background: rgba(200,48,42,0.08);
+  border: 1px solid rgba(200,48,42,0.2);
+  border-radius: 2px;
+  font-size: 0.78rem; font-weight: 600; color: var(--red);
+  margin-bottom: 1rem; margin-right: 0.5rem;
+}
+
+.problem-solution {
+  display: flex; flex-direction: column; gap: 1.5rem;
+}
+
+.ps-card {
+  padding: 2rem;
+  border-radius: 4px;
+  position: relative; overflow: hidden;
+}
+
+.ps-card.problem {
+  background: rgba(200,48,42,0.06);
+  border: 1px solid rgba(200,48,42,0.15);
+}
+
+.ps-card.solution {
+  background: rgba(26,35,50,0.06);
+  border: 1px solid rgba(26,35,50,0.12);
+}
+
+.ps-label {
+  font-size: 0.68rem; letter-spacing: 0.15em; text-transform: uppercase;
+  font-weight: 700; color: var(--red); margin-bottom: 0.75rem;
+}
+
+.ps-card.solution .ps-label { color: var(--mid); }
+
+.ps-text {
+  font-size: 0.95rem; color: #4A5568; line-height: 1.7;
+}
+
+/* ── GOALS ── */
+#goals {
+  background: var(--dark);
+}
+
+.goals-grid {
+  display: grid; grid-template-columns: repeat(3, 1fr); gap: 2px;
+  border: 1px solid var(--border);
+  margin-top: 3rem;
+}
+
+.goal-card {
+  padding: 2.5rem;
+  background: var(--card-bg);
+  border-right: 1px solid var(--border);
+  position: relative;
+  transition: background 0.3s;
+}
+.goal-card:hover { background: rgba(255,255,255,0.06); }
+.goal-card:last-child { border-right: none; }
+
+.goal-num {
+  font-family: 'Playfair Display', serif;
+  font-size: 4rem; font-weight: 900;
+  color: rgba(200,48,42,0.12);
+  line-height: 1; margin-bottom: 0.5rem;
+  position: absolute; top: 1.5rem; right: 1.5rem;
+}
+
+.goal-title {
+  font-size: 0.72rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--red); font-weight: 600; margin-bottom: 1rem;
+}
+
+.goal-desc {
+  font-size: 0.92rem; color: var(--muted); line-height: 1.75;
+}
+
+/* ── TIMELINE ── */
+#timeline {
+  background: #111A26;
+}
+
+.timeline-track {
+  position: relative; margin-top: 4rem;
+  padding: 3rem 0;
+}
+
+.timeline-line {
+  position: absolute; top: 50%; left: 0; right: 0;
+  height: 1px; background: linear-gradient(90deg, transparent, var(--red), transparent);
+  transform: translateY(-50%);
+}
+
+.timeline-items {
+  display: grid; grid-template-columns: repeat(5, 1fr);
+  gap: 0; position: relative;
+}
+
+.timeline-item {
+  display: flex; flex-direction: column; align-items: center;
+  cursor: pointer;
+}
+
+.timeline-item:nth-child(odd) { flex-direction: column-reverse; }
+
+.timeline-content {
+  padding: 1.5rem;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+  transition: all 0.3s;
+  width: 90%;
+  margin-bottom: 2rem;
+}
+
+.timeline-item:nth-child(odd) .timeline-content { margin-bottom: 0; margin-top: 2rem; }
+
+.timeline-content:hover {
+  background: rgba(200,48,42,0.08);
+  border-color: rgba(200,48,42,0.4);
+}
+
+.timeline-date {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem; color: var(--red);
+  letter-spacing: 0.08em; margin-bottom: 0.5rem;
+}
+
+.timeline-title {
+  font-size: 0.88rem; font-weight: 600; color: var(--cream);
+  margin-bottom: 0.5rem;
+}
+
+.timeline-desc {
+  font-size: 0.75rem; color: var(--muted); line-height: 1.6;
+}
+
+.timeline-dot {
+  width: 14px; height: 14px;
+  background: var(--red);
+  border-radius: 50%;
+  border: 3px solid var(--dark);
+  box-shadow: 0 0 0 4px rgba(200,48,42,0.2);
+  flex-shrink: 0;
+}
+
+/* ── GANTT ── */
+#gantt {
+  background: var(--dark);
+}
+
+.gantt-container {
+  overflow-x: auto;
+  margin-top: 3rem;
+}
+
+.gantt-table {
+  width: 100%; min-width: 800px;
+  border-collapse: collapse;
+}
+
+.gantt-header {
+  display: grid;
+  grid-template-columns: 220px repeat(9, 1fr);
+  gap: 0;
+  border-bottom: 1px solid var(--border);
+  margin-bottom: 0;
+}
+
+.gantt-header-cell {
+  padding: 1rem 0.5rem;
+  font-size: 0.7rem; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--muted); font-weight: 600; text-align: center;
+}
+
+.gantt-header-cell:first-child { text-align: left; }
+
+.gantt-row {
+  display: grid;
+  grid-template-columns: 220px repeat(9, 1fr);
+  gap: 0;
+  border-bottom: 1px solid rgba(200,48,42,0.08);
+  align-items: center;
+  min-height: 56px;
+}
+
+.gantt-row:hover { background: rgba(255,255,255,0.02); }
+
+.gantt-label {
+  padding: 1rem 0;
+  font-size: 0.82rem; font-weight: 500; color: var(--cream);
+}
+
+.gantt-phase {
+  font-size: 0.65rem; color: var(--muted);
+}
+
+.gantt-bar-cell {
+  padding: 4px 2px;
+  position: relative;
+}
+
+.gantt-bar {
+  height: 24px;
+  background: linear-gradient(90deg, var(--red), rgba(200,48,42,0.6));
+  border-radius: 2px;
+  position: relative;
+  transition: opacity 0.2s;
+  width: 100%;
+}
+
+.gantt-bar:hover { opacity: 0.85; }
+
+.gantt-bar.active { background: linear-gradient(90deg, var(--gold), rgba(201,169,110,0.6)); }
+
+.gantt-bar.testing { background: linear-gradient(90deg, #4A9EBF, rgba(74,158,191,0.6)); }
+
+.gantt-bar.governance {
+  background: linear-gradient(90deg, rgba(200,48,42,0.3), rgba(200,48,42,0.1));
+  border: 1px solid rgba(200,48,42,0.3);
+}
+
+.gantt-legend {
+  display: flex; gap: 2rem; margin-top: 1.5rem; flex-wrap: wrap;
+}
+
+.legend-item {
+  display: flex; align-items: center; gap: 8px;
+  font-size: 0.75rem; color: var(--muted);
+}
+
+.legend-dot {
+  width: 16px; height: 8px; border-radius: 2px;
+}
+
+/* ── MAP ── */
+#map-section {
+  background: #0D1520;
+  padding-bottom: 80px;
+}
+
+.map-layout {
+  display: grid; grid-template-columns: 1fr 340px; gap: 2rem; align-items: start;
+}
+
+#pharmacy-map {
+  height: 520px; border-radius: 4px;
+  border: 1px solid var(--border);
+  overflow: hidden;
+}
+
+.map-sidebar {
+  display: flex; flex-direction: column; gap: 1rem;
+}
+
+.pharmacy-card {
+  padding: 1.25rem 1.5rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  cursor: pointer;
+  transition: all 0.3s;
+}
+
+.pharmacy-card:hover, .pharmacy-card.active {
+  background: rgba(200,48,42,0.08);
+  border-color: rgba(200,48,42,0.4);
+}
+
+.pharmacy-name {
+  font-size: 0.88rem; font-weight: 600; color: var(--cream);
+  margin-bottom: 0.25rem;
+}
+
+.pharmacy-area {
+  font-size: 0.75rem; color: var(--muted);
+}
+
+.pharmacy-radius {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.68rem; color: var(--red); margin-top: 0.5rem;
+}
+
+.map-legend {
+  padding: 1rem 1.5rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  margin-top: 0.5rem;
+}
+
+.map-legend-title {
+  font-size: 0.68rem; letter-spacing: 0.12em; text-transform: uppercase;
+  color: var(--muted); margin-bottom: 0.75rem;
+}
+
+.map-legend-item {
+  display: flex; align-items: center; gap: 10px;
+  font-size: 0.78rem; color: var(--cream); margin-bottom: 0.5rem;
+}
+
+.legend-circle {
+  width: 12px; height: 12px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ── BUDGET ── */
+#budget {
+  background: var(--cream);
+  color: var(--dark);
+}
+
+#budget .section-eyebrow { color: var(--red); }
+#budget .section-eyebrow::before { background: var(--red); }
+#budget .section-title { color: var(--dark); }
+
+.budget-layout {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; align-items: center;
+}
+
+.budget-total {
+  margin-bottom: 2rem;
+}
+
+.budget-total-label {
+  font-size: 0.7rem; letter-spacing: 0.15em; text-transform: uppercase;
+  color: #8A9BB0; margin-bottom: 0.25rem;
+}
+
+.budget-total-amount {
+  font-family: 'Playfair Display', serif;
+  font-size: 3.5rem; font-weight: 700; color: var(--dark);
+}
+
+.budget-bars {
+  display: flex; flex-direction: column; gap: 1.5rem;
+}
+
+.budget-bar-item { }
+
+.budget-bar-header {
+  display: flex; justify-content: space-between; align-items: baseline;
+  margin-bottom: 0.5rem;
+}
+
+.budget-bar-name {
+  font-size: 0.85rem; font-weight: 600; color: var(--dark);
+}
+
+.budget-bar-amount {
+  font-family: 'DM Mono', monospace;
+  font-size: 0.82rem; color: var(--red);
+}
+
+.budget-bar-track {
+  height: 6px; background: rgba(26,35,50,0.08); border-radius: 3px; overflow: hidden;
+}
+
+.budget-bar-fill {
+  height: 100%; border-radius: 3px;
+  background: linear-gradient(90deg, var(--red), var(--red-light));
+  transition: width 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.budget-donut-wrap {
+  display: flex; flex-direction: column; align-items: center;
+}
+
+.budget-donut-wrap svg { max-width: 280px; }
+
+.donut-legend {
+  display: flex; flex-direction: column; gap: 0.75rem; margin-top: 2rem; width: 100%;
+}
+
+.donut-legend-item {
+  display: flex; align-items: center; gap: 12px;
+  font-size: 0.82rem; color: #4A5568;
+}
+
+.donut-swatch {
+  width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0;
+}
+
+/* ── TEAM ── */
+#team {
+  background: var(--dark);
+}
+
+.org-chart {
+  margin-top: 3rem;
+  display: flex; flex-direction: column; align-items: center; gap: 0;
+}
+
+.org-level {
+  display: flex; justify-content: center; align-items: flex-start;
+  gap: 2rem; position: relative; width: 100%;
+}
+
+.org-level + .org-level { margin-top: 0; }
+
+.org-connector-v {
+  width: 1px; height: 40px;
+  background: linear-gradient(to bottom, var(--red), rgba(200,48,42,0.3));
+  margin: 0 auto;
+}
+
+.org-connector-h-wrap {
+  position: relative; width: 100%;
+  display: flex; justify-content: center;
+  margin-bottom: 0;
+}
+
+.org-branches {
+  position: relative;
+  display: flex; justify-content: center;
+  width: 100%; gap: 0;
+}
+
+.org-branch {
+  flex: 1; display: flex; flex-direction: column; align-items: center;
+}
+
+.org-branch-top {
+  height: 1px; width: 100%;
+  background: rgba(200,48,42,0.3);
+}
+
+.org-branch-vert {
+  width: 1px; height: 30px;
+  background: rgba(200,48,42,0.3);
+}
+
+.org-node {
+  padding: 1rem 1.25rem;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+  min-width: 140px; max-width: 180px;
+  transition: all 0.3s;
+}
+
+.org-node:hover {
+  background: rgba(200,48,42,0.08);
+  border-color: rgba(200,48,42,0.4);
+  transform: translateY(-2px);
+}
+
+.org-node.sponsor {
+  background: rgba(200,48,42,0.12);
+  border-color: rgba(200,48,42,0.5);
+}
+
+.org-node.lead {
+  background: rgba(200,48,42,0.06);
+}
+
+.org-node-name {
+  font-size: 0.85rem; font-weight: 600; color: var(--cream);
+}
+
+.org-node-role {
+  font-size: 0.68rem; color: var(--muted); margin-top: 0.25rem;
+  letter-spacing: 0.04em;
+}
+
+/* ── RISKS ── */
+#risks {
+  background: #111A26;
+}
+
+.risks-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-top: 3rem;
+}
+
+.risk-item {
+  display: flex; gap: 1.25rem;
+  padding: 1.5rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  align-items: flex-start;
+  transition: all 0.3s;
+}
+
+.risk-item:hover {
+  background: rgba(200,48,42,0.06);
+  border-color: rgba(200,48,42,0.3);
+}
+
+.risk-icon {
+  width: 40px; height: 40px; flex-shrink: 0;
+  background: rgba(200,48,42,0.1);
+  border: 1px solid rgba(200,48,42,0.2);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 1rem;
+}
+
+.risk-content { }
+
+.risk-title {
+  font-size: 0.88rem; font-weight: 600; color: var(--cream);
+  margin-bottom: 0.4rem;
+}
+
+.risk-mitigation {
+  font-size: 0.78rem; color: var(--muted); line-height: 1.6;
+}
+
+.risk-badge {
+  display: inline-flex;
+  padding: 2px 8px;
+  border-radius: 2px;
+  font-size: 0.65rem; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  margin-bottom: 0.5rem;
+}
+
+.risk-badge.high { background: rgba(200,48,42,0.15); color: var(--red-light); }
+.risk-badge.medium { background: rgba(201,169,110,0.15); color: var(--gold); }
+.risk-badge.low { background: rgba(74,158,191,0.15); color: #4A9EBF; }
+
+/* ── CONSTRAINTS ── */
+#constraints {
+  background: var(--dark);
+}
+
+.constraints-grid {
+  display: grid; grid-template-columns: repeat(4, 1fr); gap: 1.5rem; margin-top: 3rem;
+}
+
+.constraint-card {
+  padding: 2rem;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  text-align: center;
+  transition: all 0.3s;
+}
+
+.constraint-card:hover {
+  background: rgba(200,48,42,0.06);
+  border-color: rgba(200,48,42,0.3);
+  transform: translateY(-4px);
+}
+
+.constraint-icon { font-size: 2rem; margin-bottom: 1rem; }
+
+.constraint-value {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.6rem; font-weight: 700; color: var(--cream);
+  margin-bottom: 0.5rem;
+}
+
+.constraint-label {
+  font-size: 0.75rem; color: var(--muted); line-height: 1.5;
+}
+
+/* ── ASSUMPTIONS ── */
+#assumptions {
+  background: var(--cream);
+  color: var(--dark);
+}
+
+#assumptions .section-eyebrow { color: var(--red); }
+#assumptions .section-eyebrow::before { background: var(--red); }
+#assumptions .section-title { color: var(--dark); }
+
+.assumptions-list {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-top: 3rem;
+}
+
+.assumption-item {
+  display: flex; align-items: flex-start; gap: 1rem;
+  padding: 1.25rem 1.5rem;
+  background: white;
+  border: 1px solid rgba(26,35,50,0.08);
+  border-radius: 4px;
+}
+
+.assumption-check {
+  width: 22px; height: 22px; flex-shrink: 0;
+  background: rgba(200,48,42,0.1);
+  border: 1px solid rgba(200,48,42,0.3);
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.65rem; color: var(--red); font-weight: 700;
+  margin-top: 2px;
+}
+
+.assumption-text {
+  font-size: 0.88rem; color: #4A5568; line-height: 1.65;
+}
+
+/* ── FOOTER ── */
+footer {
+  background: #0D1520;
+  padding: 3rem 6rem;
+  border-top: 1px solid var(--border);
+  display: flex; justify-content: space-between; align-items: center;
+}
+
+.footer-logo {
+  font-family: 'Playfair Display', serif;
+  font-size: 1.2rem; font-weight: 700; color: var(--cream);
+}
+
+.footer-meta {
+  font-size: 0.75rem; color: var(--muted); text-align: right;
+}
+
+/* ── SECTION DIVIDER ── */
+.divider {
+  height: 1px; background: var(--border);
+  margin: 0 6rem;
+}
+
+/* ── SCROLL ANIMATIONS ── */
+.reveal {
+  opacity: 0; transform: translateY(24px);
+  transition: opacity 0.7s ease, transform 0.7s ease;
+}
+.reveal.visible { opacity: 1; transform: translateY(0); }
+
+/* ── RESPONSIVE ── */
+@media (max-width: 1100px) {
+  section { padding: 80px 3rem; }
+  #hero { padding: 100px 3rem 60px; grid-template-columns: 1fr; gap: 3rem; }
+  .hero-visual { align-items: flex-start; }
+  .overview-grid, .budget-layout, .risks-grid, .assumptions-list { grid-template-columns: 1fr; }
+  .goals-grid { grid-template-columns: 1fr; }
+  .constraints-grid { grid-template-columns: 1fr 1fr; }
+  .map-layout { grid-template-columns: 1fr; }
+  #pharmacy-map { height: 350px; }
+  nav { padding: 0 2rem; }
+  footer { padding: 2rem 3rem; flex-direction: column; gap: 1rem; text-align: center; }
+  .footer-meta { text-align: center; }
+  nav .nav-links { display: none; }
+}
+
+/* MAP custom styles */
+.leaflet-container { background: #1A2332 !important; }
+
+.pharmacy-popup {
+  font-family: 'DM Sans', sans-serif;
+  min-width: 180px;
+}
+.pharmacy-popup strong {
+  display: block; font-size: 0.9rem; color: #1A2332; margin-bottom: 4px;
+}
+.pharmacy-popup span {
+  font-size: 0.78rem; color: #6B7280;
+}
+
+/* Donut chart animation */
+@keyframes drawCircle {
+  from { stroke-dashoffset: 339.3; }
+}
+
+.donut-segment {
+  transition: stroke-dashoffset 1.5s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+/* Active tab style for gantt */
+.tab-btn {
+  padding: 8px 20px;
+  background: transparent;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer; border-radius: 2px; font-family: 'DM Sans', sans-serif;
+  transition: all 0.2s;
+}
+
+.tab-btn.active, .tab-btn:hover {
+  background: rgba(200,48,42,0.1);
+  border-color: rgba(200,48,42,0.4);
+  color: var(--cream);
+}
+
+.tabs { display: flex; gap: 0.5rem; margin-bottom: 2rem; }
+</style>
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a href="#hero" class="nav-logo">
+    <div class="nav-logo-mark">NP</div>
+    NovaPharma
+  </a>
+  <ul class="nav-links">
+    <li><a href="#overview">Overview</a></li>
+    <li><a href="#timeline">Timeline</a></li>
+    <li><a href="#gantt">Schedule</a></li>
+    <li><a href="#map-section">Locations</a></li>
+    <li><a href="#budget">Budget</a></li>
+    <li><a href="#team">Team</a></li>
+    <li><a href="#risks">Risks</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section id="hero">
+  <div class="hero-bg"></div>
+  <div class="hero-grid-lines"></div>
+
+  <div class="hero-content">
+    <div class="hero-eyebrow">Drone Delivery Initiative</div>
+    <h1 class="hero-title">
+      Last-Mile
+      <span class="accent">Pharmaceutical</span>
+      Delivery
+    </h1>
+    <p class="hero-desc">
+      NovaPharma is deploying an autonomous drone delivery network across five pilot pharmacies in Lisbon, transforming pharmaceutical distribution for time-critical patients.
+    </p>
+    <div class="hero-cta">
+      <a href="#overview" class="btn btn-primary">Explore Initiative</a>
+      <a href="#map-section" class="btn btn-secondary">View Pilot Locations</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="hero-stat">
+        <div class="hero-stat-num"><span>5</span></div>
+        <div class="hero-stat-label">Pilot Pharmacies</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num">€<span>200</span>K</div>
+        <div class="hero-stat-label">Total Budget</div>
+      </div>
+      <div class="hero-stat">
+        <div class="hero-stat-num"><span>Oct</span> 30</div>
+        <div class="hero-stat-label">Launch Deadline</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="hero-visual">
+    <div class="hero-badge">Project Status: In Progress</div>
+    <div class="hero-badge">Sponsor: George Brown — VP Operations</div>
+    <div class="hero-flow">
+      <h4>Delivery Flow</h4>
+      <div class="flow-steps">
+        <div class="flow-step">
+          <div class="flow-icon">&#x1F3EA;</div>
+          <div class="flow-step-label">Pharmacy</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <div class="flow-icon">&#x2708;</div>
+          <div class="flow-step-label">Drone (UAV)</div>
+        </div>
+        <div class="flow-connector"></div>
+        <div class="flow-step">
+          <div class="flow-icon">&#x1F4E6;</div>
+          <div class="flow-step-label">Customer</div>
+        </div>
+      </div>
+    </div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:1rem;width:100%;">
+      <div style="padding:1.25rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:4px;">
+        <div style="font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Methodology</div>
+        <div style="font-size:0.92rem;font-weight:600;">Waterfall</div>
+      </div>
+      <div style="padding:1.25rem;background:rgba(255,255,255,0.03);border:1px solid var(--border);border-radius:4px;">
+        <div style="font-size:0.68rem;letter-spacing:0.1em;text-transform:uppercase;color:var(--muted);margin-bottom:0.5rem;">Group</div>
+        <div style="font-size:0.92rem;font-weight:600;">Group D &mdash; TP1</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- OVERVIEW -->
+<section id="overview">
+  <div class="section-header">
+    <div class="section-eyebrow">Initiative Overview</div>
+    <h2 class="section-title">Addressing a Critical Gap in Healthcare Logistics</h2>
+  </div>
+  <div class="overview-grid">
+    <div>
+      <p class="overview-desc">
+        Last-mile pharmaceutical delivery is among the most time-sensitive challenges in urban healthcare. Delayed medication reaches patients too late, undermining treatment efficacy and patient outcomes.
+      </p>
+      <p class="overview-desc" style="margin-top:-0.5rem;">
+        NovaPharma's Drone Delivery Initiative pilots a fully integrated UAV network across five Lisbon pharmacies, purpose-built to dramatically reduce delivery times while validating the operational and regulatory viability of autonomous pharmaceutical logistics.
+      </p>
+      <div>
+        <span class="overview-tag">Last-Mile Logistics</span>
+        <span class="overview-tag">UAV Technology</span>
+        <span class="overview-tag">Digital Transformation</span>
+        <span class="overview-tag">Patient-Centric</span>
+      </div>
+    </div>
+    <div class="problem-solution">
+      <div class="ps-card problem">
+        <div class="ps-label">The Problem</div>
+        <p class="ps-text">Conventional last-mile pharmaceutical delivery is slow, inefficient, and unable to meet the urgency required for time-critical medications. Traffic congestion, manual handling, and fragmented logistics compound delays that directly affect patient wellbeing.</p>
+      </div>
+      <div class="ps-card solution">
+        <div class="ps-label">The Solution</div>
+        <p class="ps-text">Deployment of autonomous drones integrated into NovaPharma's existing systems, enabling direct, expedited delivery from pharmacy to patient. The pilot covers five strategically selected pharmacies in Lisbon, with results informing a potential full-scale rollout.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- GOALS -->
+<section id="goals">
+  <div class="section-header">
+    <div class="section-eyebrow">Purpose & Goals</div>
+    <h2 class="section-title">Three Strategic Objectives Driving the Initiative</h2>
+  </div>
+  <p style="color:var(--muted);max-width:680px;margin-bottom:0;line-height:1.8;">
+    The initiative is anchored by a functional prototype integrated into NovaPharma's technology stack, designed to validate both technical feasibility and commercial readiness in a real-world operational context.
+  </p>
+  <div class="goals-grid reveal">
+    <div class="goal-card">
+      <div class="goal-num">01</div>
+      <div class="goal-title">Delivery Performance</div>
+      <p class="goal-desc">Reduce average last-mile delivery time significantly, providing faster pharmaceutical services for customers across the five pilot pharmacies in Lisbon.</p>
+    </div>
+    <div class="goal-card">
+      <div class="goal-num">02</div>
+      <div class="goal-title">System Integration</div>
+      <p class="goal-desc">Evaluate customer acceptance and validate full integration of the drone delivery system with NovaPharma's existing technological infrastructure and operational processes.</p>
+    </div>
+    <div class="goal-card">
+      <div class="goal-num">03</div>
+      <div class="goal-title">Operational Viability</div>
+      <p class="goal-desc">Assess technical and operational viability of the drone delivery model, generating strategic insights to inform decisions on future service expansion beyond the pilot phase.</p>
+    </div>
+  </div>
+</section>
+
+<!-- TIMELINE -->
+<section id="timeline">
+  <div class="section-header">
+    <div class="section-eyebrow">Key Milestones</div>
+    <h2 class="section-title">Timeline from Charter to Launch</h2>
+  </div>
+
+  <div class="timeline-track reveal">
+    <div class="timeline-line"></div>
+    <div class="timeline-items">
+
+      <div class="timeline-item">
+        <div class="timeline-content">
+          <div class="timeline-date">05 Mar 2026</div>
+          <div class="timeline-title">Project Charter</div>
+          <p class="timeline-desc">Charter endorsed and authorized by sponsor George Brown, VP Operations.</p>
+        </div>
+        <div class="timeline-dot"></div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-content">
+          <div class="timeline-date">25 Mar 2026</div>
+          <div class="timeline-title">Requirements Approved</div>
+          <p class="timeline-desc">Technical and functional requirements validated and approved by the full project team.</p>
+        </div>
+        <div class="timeline-dot"></div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-content">
+          <div class="timeline-date">01 Apr – 15 May 2026</div>
+          <div class="timeline-title">WBS & Architecture</div>
+          <p class="timeline-desc">Work Breakdown Structure and plan approved. System architecture sign-off on 15 May.</p>
+        </div>
+        <div class="timeline-dot"></div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-content">
+          <div class="timeline-date">05 Aug – 09 Sep 2026</div>
+          <div class="timeline-title">Testing Phase</div>
+          <p class="timeline-desc">Development finalized. Security assessments conducted and authorized for operational deployment.</p>
+        </div>
+        <div class="timeline-dot"></div>
+      </div>
+
+      <div class="timeline-item">
+        <div class="timeline-content">
+          <div class="timeline-date">14 – 28 Oct 2026</div>
+          <div class="timeline-title">Launch</div>
+          <p class="timeline-desc">Implementation across five pilot pharmacies. Initial operational flight executed.</p>
+        </div>
+        <div class="timeline-dot"></div>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- GANTT -->
+<section id="gantt">
+  <div class="section-header">
+    <div class="section-eyebrow">Project Schedule</div>
+    <h2 class="section-title">Gantt Chart — March to November 2026</h2>
+  </div>
+
+  <div class="gantt-container reveal">
+    <div class="gantt-header">
+      <div class="gantt-header-cell">Phase</div>
+      <div class="gantt-header-cell">Mar</div>
+      <div class="gantt-header-cell">Apr</div>
+      <div class="gantt-header-cell">May</div>
+      <div class="gantt-header-cell">Jun</div>
+      <div class="gantt-header-cell">Jul</div>
+      <div class="gantt-header-cell">Aug</div>
+      <div class="gantt-header-cell">Sep</div>
+      <div class="gantt-header-cell">Oct</div>
+      <div class="gantt-header-cell">Nov</div>
+    </div>
+
+    <!-- Project Initiation: Mar–Apr -->
+    <div class="gantt-row">
+      <div class="gantt-label">Project Initiation</div>
+      <div class="gantt-bar-cell" style="grid-column: span 2; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar" style="background: linear-gradient(90deg,#C8302A,rgba(200,48,42,0.6));"></div>
+      </div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- Requirements Analysis: Mar–Apr -->
+    <div class="gantt-row">
+      <div class="gantt-label">Requirements Analysis</div>
+      <div class="gantt-bar-cell" style="grid-column: span 2; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar" style="background: linear-gradient(90deg,#C8302A,rgba(200,48,42,0.5));width:60%;"></div>
+      </div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- System Design: Apr–May -->
+    <div class="gantt-row">
+      <div class="gantt-label">System Design</div>
+      <div class="gantt-bar-cell"></div>
+      <div class="gantt-bar-cell" style="grid-column: span 2; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar active"></div>
+      </div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- System Development: May–Jul -->
+    <div class="gantt-row">
+      <div class="gantt-label">System Development</div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+      <div class="gantt-bar-cell" style="grid-column: span 3; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar" style="background:linear-gradient(90deg,#C8302A,rgba(200,48,42,0.5));"></div>
+      </div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- Testing: Aug–Sep -->
+    <div class="gantt-row">
+      <div class="gantt-label">Testing</div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+      <div class="gantt-bar-cell" style="grid-column: span 2; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar testing"></div>
+      </div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- Training: Sep–Oct -->
+    <div class="gantt-row">
+      <div class="gantt-label">Training &amp; Change Mgmt.</div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+      <div class="gantt-bar-cell" style="grid-column: span 2; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar active"></div>
+      </div>
+      <div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- Deployment: Oct -->
+    <div class="gantt-row">
+      <div class="gantt-label">Deployment</div>
+      <div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div><div class="gantt-bar-cell"></div>
+      <div class="gantt-bar-cell" style="display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar" style="background:linear-gradient(90deg,#C8302A,rgba(200,48,42,0.6));"></div>
+      </div>
+      <div class="gantt-bar-cell"></div>
+    </div>
+
+    <!-- Governance: Mar–Nov -->
+    <div class="gantt-row">
+      <div class="gantt-label">Project Governance</div>
+      <div class="gantt-bar-cell" style="grid-column: span 9; display:flex; align-items:center; padding: 8px 4px;">
+        <div class="gantt-bar governance"></div>
+      </div>
+    </div>
+
+  </div>
+
+  <div class="gantt-legend">
+    <div class="legend-item">
+      <div class="legend-dot" style="background:linear-gradient(90deg,#C8302A,rgba(200,48,42,0.6));"></div>
+      Core Phase
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:linear-gradient(90deg,#C9A96E,rgba(201,169,110,0.6));"></div>
+      Design / Training
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:linear-gradient(90deg,#4A9EBF,rgba(74,158,191,0.6));"></div>
+      Testing &amp; QA
+    </div>
+    <div class="legend-item">
+      <div class="legend-dot" style="background:rgba(200,48,42,0.2);border:1px solid rgba(200,48,42,0.3);"></div>
+      Continuous Governance
+    </div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section id="map-section">
+  <div class="section-header">
+    <div class="section-eyebrow">Pilot Locations</div>
+    <h2 class="section-title">Five Pilot Pharmacies Across Lisbon</h2>
+  </div>
+
+  <div class="map-layout reveal">
+    <div>
+      <div id="pharmacy-map"></div>
+    </div>
+    <div class="map-sidebar">
+      <div class="pharmacy-card active" id="card-0" onclick="selectPharmacy(0)">
+        <div class="pharmacy-name">Farmácia Central — Chiado</div>
+        <div class="pharmacy-area">Rua Garrett, Chiado, Lisboa</div>
+        <div class="pharmacy-radius">Delivery radius: 2.5 km</div>
+      </div>
+      <div class="pharmacy-card" id="card-1" onclick="selectPharmacy(1)">
+        <div class="pharmacy-name">Farmácia Baixa — Rossio</div>
+        <div class="pharmacy-area">Praça Dom Pedro IV, Rossio, Lisboa</div>
+        <div class="pharmacy-radius">Delivery radius: 2.5 km</div>
+      </div>
+      <div class="pharmacy-card" id="card-2" onclick="selectPharmacy(2)">
+        <div class="pharmacy-name">Farmácia Avenida — Marquês</div>
+        <div class="pharmacy-area">Av. da Liberdade, Lisboa</div>
+        <div class="pharmacy-radius">Delivery radius: 2.5 km</div>
+      </div>
+      <div class="pharmacy-card" id="card-3" onclick="selectPharmacy(3)">
+        <div class="pharmacy-name">Farmácia Belém</div>
+        <div class="pharmacy-area">Rua de Belém, Lisboa</div>
+        <div class="pharmacy-radius">Delivery radius: 3 km</div>
+      </div>
+      <div class="pharmacy-card" id="card-4" onclick="selectPharmacy(4)">
+        <div class="pharmacy-name">Farmácia Parque — Saldanha</div>
+        <div class="pharmacy-area">Av. Fontes Pereira de Melo, Lisboa</div>
+        <div class="pharmacy-radius">Delivery radius: 2.5 km</div>
+      </div>
+      <div class="map-legend">
+        <div class="map-legend-title">Map Legend</div>
+        <div class="map-legend-item">
+          <div class="legend-circle" style="background:#C8302A;"></div>
+          Pilot Pharmacy Location
+        </div>
+        <div class="map-legend-item">
+          <div class="legend-circle" style="background:rgba(200,48,42,0.15);border:2px solid rgba(200,48,42,0.5);"></div>
+          Drone Delivery Radius
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- BUDGET -->
+<section id="budget">
+  <div class="section-header">
+    <div class="section-eyebrow">Financial Plan</div>
+    <h2 class="section-title">Budget Allocation — €200,000 Total</h2>
+  </div>
+
+  <div class="budget-layout reveal">
+    <div>
+      <div class="budget-total">
+        <div class="budget-total-label">Total Project Budget</div>
+        <div class="budget-total-amount">€200,000</div>
+      </div>
+
+      <div class="budget-bars">
+        <div class="budget-bar-item">
+          <div class="budget-bar-header">
+            <span class="budget-bar-name">Development</span>
+            <span class="budget-bar-amount">€70,000 — 35%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" style="width:35%"></div>
+          </div>
+        </div>
+        <div class="budget-bar-item">
+          <div class="budget-bar-header">
+            <span class="budget-bar-name">Integration</span>
+            <span class="budget-bar-amount">€50,000 — 25%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" style="width:25%"></div>
+          </div>
+        </div>
+        <div class="budget-bar-item">
+          <div class="budget-bar-header">
+            <span class="budget-bar-name">Testing</span>
+            <span class="budget-bar-amount">€40,000 — 20%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" style="width:20%"></div>
+          </div>
+        </div>
+        <div class="budget-bar-item">
+          <div class="budget-bar-header">
+            <span class="budget-bar-name">Training</span>
+            <span class="budget-bar-amount">€25,000 — 12.5%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" style="width:12.5%"></div>
+          </div>
+        </div>
+        <div class="budget-bar-item">
+          <div class="budget-bar-header">
+            <span class="budget-bar-name">Contingency Reserve</span>
+            <span class="budget-bar-amount">€15,000 — 7.5%</span>
+          </div>
+          <div class="budget-bar-track">
+            <div class="budget-bar-fill" style="width:7.5%;background:linear-gradient(90deg,#C9A96E,rgba(201,169,110,0.6));"></div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:2rem;padding:1.5rem;background:rgba(26,35,50,0.05);border:1px solid rgba(26,35,50,0.08);border-radius:4px;">
+        <div style="font-size:0.72rem;letter-spacing:0.1em;text-transform:uppercase;color:#8A9BB0;margin-bottom:0.75rem;">Target Metrics</div>
+        <div style="display:flex;gap:2rem;flex-wrap:wrap;">
+          <div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--dark);">Avg. Delivery Time</div>
+            <div style="font-size:0.75rem;color:#6B7280;">Primary KPI</div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--dark);">No. of Deliveries</div>
+            <div style="font-size:0.75rem;color:#6B7280;">Volume Metric</div>
+          </div>
+          <div>
+            <div style="font-size:0.78rem;font-weight:600;color:var(--dark);">Customer Satisfaction</div>
+            <div style="font-size:0.75rem;color:#6B7280;">NPS / Surveys</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="budget-donut-wrap">
+      <svg viewBox="0 0 120 120" xmlns="http://www.w3.org/2000/svg" id="budget-donut">
+        <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(26,35,50,0.08)" stroke-width="12"/>
+        <!-- Dev 35%: 339.3 * 0.35 = 118.76 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#C8302A" stroke-width="12"
+          stroke-dasharray="118.76 220.54" stroke-dashoffset="84.8" transform="rotate(-90 60 60)"/>
+        <!-- Integration 25%: 84.83 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#E85550" stroke-width="12"
+          stroke-dasharray="84.83 254.47" stroke-dashoffset="84.8" transform="rotate(41.4 60 60)"/>
+        <!-- Testing 20%: 67.86 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#2E3F55" stroke-width="12"
+          stroke-dasharray="67.86 271.44" stroke-dashoffset="84.8" transform="rotate(131.4 60 60)"/>
+        <!-- Training 12.5%: 42.41 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#C9A96E" stroke-width="12"
+          stroke-dasharray="42.41 296.89" stroke-dashoffset="84.8" transform="rotate(203.4 60 60)"/>
+        <!-- Contingency 7.5%: 25.45 -->
+        <circle cx="60" cy="60" r="54" fill="none" stroke="#8A9BB0" stroke-width="12"
+          stroke-dasharray="25.45 313.85" stroke-dashoffset="84.8" transform="rotate(248.4 60 60)"/>
+        <text x="60" y="56" text-anchor="middle" fill="#1A2332" font-family="Playfair Display" font-size="10" font-weight="700">€200K</text>
+        <text x="60" y="68" text-anchor="middle" fill="#8A9BB0" font-family="DM Sans" font-size="5">Total Budget</text>
+      </svg>
+
+      <div class="donut-legend">
+        <div class="donut-legend-item"><div class="donut-swatch" style="background:#C8302A;"></div> Development — 35%</div>
+        <div class="donut-legend-item"><div class="donut-swatch" style="background:#E85550;"></div> Integration — 25%</div>
+        <div class="donut-legend-item"><div class="donut-swatch" style="background:#2E3F55;"></div> Testing — 20%</div>
+        <div class="donut-legend-item"><div class="donut-swatch" style="background:#C9A96E;"></div> Training — 12.5%</div>
+        <div class="donut-legend-item"><div class="donut-swatch" style="background:#8A9BB0;"></div> Contingency — 7.5%</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- TEAM -->
+<section id="team">
+  <div class="section-header">
+    <div class="section-eyebrow">Organizational Structure</div>
+    <h2 class="section-title">Initiative Team</h2>
+  </div>
+
+  <div class="org-chart reveal">
+    <!-- Sponsor -->
+    <div class="org-level">
+      <div class="org-node sponsor">
+        <div class="org-node-name">George Brown</div>
+        <div class="org-node-role">Operations VP — Sponsor</div>
+      </div>
+    </div>
+    <div class="org-connector-v"></div>
+
+    <!-- PM -->
+    <div class="org-level">
+      <div class="org-node lead">
+        <div class="org-node-name">Group D</div>
+        <div class="org-node-role">Project Manager</div>
+      </div>
+    </div>
+    <div class="org-connector-v"></div>
+
+    <!-- Three branches -->
+    <div style="position:relative;width:100%;display:flex;justify-content:center;align-items:flex-start;gap:3rem;margin-top:0;">
+      <!-- AI Division -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="height:30px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node">
+          <div class="org-node-name">Sarah Bennett</div>
+          <div class="org-node-role">Head of AI Division</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node" style="min-width:130px;max-width:155px;">
+          <div class="org-node-name">Michael Turner</div>
+          <div class="org-node-role">AI Technical Lead</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node" style="min-width:130px;max-width:155px;">
+          <div class="org-node-name">Emily Carter</div>
+          <div class="org-node-role">Senior AI Engineer</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div style="display:flex;gap:1rem;">
+          <div class="org-node" style="min-width:120px;max-width:140px;">
+            <div class="org-node-name">Daniel Brooks</div>
+            <div class="org-node-role">Software Engineer</div>
+          </div>
+          <div class="org-node" style="min-width:120px;max-width:140px;">
+            <div class="org-node-name">Olivia Grant</div>
+            <div class="org-node-role">Data Engineer</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- IT Division -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="height:30px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node">
+          <div class="org-node-name">James Carter</div>
+          <div class="org-node-role">IT Director</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div style="display:flex;gap:1rem;">
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div class="org-node" style="min-width:130px;max-width:155px;">
+              <div class="org-node-name">Laura Mitchell</div>
+              <div class="org-node-role">Senior Systems Analyst</div>
+            </div>
+            <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+            <div class="org-node" style="min-width:130px;max-width:155px;">
+              <div class="org-node-name">Peter Collins</div>
+              <div class="org-node-role">Infrastructure Specialist</div>
+            </div>
+          </div>
+          <div style="display:flex;flex-direction:column;align-items:center;">
+            <div class="org-node" style="min-width:130px;max-width:155px;">
+              <div class="org-node-name">William Harris</div>
+              <div class="org-node-role">Inf. Security Lead</div>
+            </div>
+            <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+            <div class="org-node" style="min-width:130px;max-width:155px;">
+              <div class="org-node-name">Anna Roberts</div>
+              <div class="org-node-role">QA Specialist</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Business Ops -->
+      <div style="display:flex;flex-direction:column;align-items:center;">
+        <div style="height:30px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node">
+          <div class="org-node-name">Mary Wilson</div>
+          <div class="org-node-role">Business Operations Lead</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node" style="min-width:130px;max-width:155px;">
+          <div class="org-node-name">Helen Parker</div>
+          <div class="org-node-role">Change Mgmt. Coordinator</div>
+        </div>
+        <div style="height:20px;width:1px;background:rgba(200,48,42,0.3);"></div>
+        <div class="org-node" style="min-width:130px;max-width:155px;">
+          <div class="org-node-name">Pharmacy Managers</div>
+          <div class="org-node-role">Operational SMEs (x5)</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- RISKS -->
+<section id="risks">
+  <div class="section-header">
+    <div class="section-eyebrow">Risk Management</div>
+    <h2 class="section-title">Identified Risks &amp; Mitigation Strategies</h2>
+  </div>
+
+  <div class="risks-grid reveal">
+    <div class="risk-item">
+      <div class="risk-icon">&#x2696;</div>
+      <div class="risk-content">
+        <div class="risk-badge high">High</div>
+        <div class="risk-title">Regulatory Approval Delays</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Proactive and early collaboration with Portuguese aviation and regulatory authorities to ensure flight authorizations are secured well ahead of the launch window.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x1F5A7;</div>
+      <div class="risk-content">
+        <div class="risk-badge high">High</div>
+        <div class="risk-title">System Integration Complexity</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Incremental integration testing throughout development phases, with structured checkpoints validated by the IT Director and QA Specialist.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x1F512;</div>
+      <div class="risk-content">
+        <div class="risk-badge high">High</div>
+        <div class="risk-title">Cybersecurity &amp; Data Protection</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Comprehensive security protocols governed by the Information Security Lead, with full compliance with GDPR and pharmaceutical data handling standards.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x1F6E0;</div>
+      <div class="risk-content">
+        <div class="risk-badge medium">Medium</div>
+        <div class="risk-title">Drone Operational Failures</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Proactive maintenance schedules and hardware redundancy planning to minimize downtime during the pilot period.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x23F1;</div>
+      <div class="risk-content">
+        <div class="risk-badge medium">Medium</div>
+        <div class="risk-title">Schedule &amp; Budget Overruns</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Dedicated contingency reserve (€15,000) and ongoing cost oversight via structured governance meetings with the sponsor.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x1F465;</div>
+      <div class="risk-content">
+        <div class="risk-badge low">Low</div>
+        <div class="risk-title">Limited Customer Adoption</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Targeted client engagement initiatives and change management activities led by Helen Parker to drive awareness and willingness to use the new service.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x26C8;</div>
+      <div class="risk-content">
+        <div class="risk-badge low">Low</div>
+        <div class="risk-title">Adverse Weather Conditions</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Operational protocols will include weather-based go/no-go decision criteria. Fallback to traditional delivery for out-of-range conditions.</p>
+      </div>
+    </div>
+    <div class="risk-item">
+      <div class="risk-icon">&#x1F91D;</div>
+      <div class="risk-content">
+        <div class="risk-badge low">Low</div>
+        <div class="risk-title">Cross-Team Collaboration Gaps</div>
+        <p class="risk-mitigation"><strong>Mitigation:</strong> Weekly coordination meetings across all workstreams, with clear RACI matrix and escalation paths to the project sponsor.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONSTRAINTS -->
+<section id="constraints">
+  <div class="section-header">
+    <div class="section-eyebrow">Project Constraints</div>
+    <h2 class="section-title">Defined Boundaries of the Initiative</h2>
+  </div>
+
+  <div class="constraints-grid reveal">
+    <div class="constraint-card">
+      <div class="constraint-icon">&#x1F4B6;</div>
+      <div class="constraint-value">€200,000</div>
+      <div class="constraint-label">Maximum budget across all phases including contingency reserve</div>
+    </div>
+    <div class="constraint-card">
+      <div class="constraint-icon">&#x1F4C5;</div>
+      <div class="constraint-value">Oct 30, 2026</div>
+      <div class="constraint-label">Hard deadline for full operational deployment in pilot pharmacies</div>
+    </div>
+    <div class="constraint-card">
+      <div class="constraint-icon">&#x1F4CC;</div>
+      <div class="constraint-value">5 Sites</div>
+      <div class="constraint-label">Pilot limited to five Lisbon pharmacies for the initial phase</div>
+    </div>
+    <div class="constraint-card">
+      <div class="constraint-icon">&#x1F4CB;</div>
+      <div class="constraint-value">Waterfall</div>
+      <div class="constraint-label">Compulsory use of Waterfall methodology for system integration</div>
+    </div>
+  </div>
+</section>
+
+<!-- ASSUMPTIONS -->
+<section id="assumptions">
+  <div class="section-header">
+    <div class="section-eyebrow">Project Premises</div>
+    <h2 class="section-title">Assumptions Underpinning the Initiative</h2>
+  </div>
+
+  <div class="assumptions-list reveal">
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">Regulatory approval for drone flight operations will be secured in a timely manner prior to the launch window.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">NovaPharma's existing systems are stable and ready for integration without requiring substantial architectural changes.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">All stakeholders remain accessible for validation and decision-making throughout the project lifecycle.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">Customers will positively embrace the drone delivery service across the five pilot pharmacy locations.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">Sufficient physical and technical infrastructure exists at all five Lisbon pharmacies to support drone dispatch operations.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">The allocated budget of €200,000 is sufficient to cover all project phases without requiring additional funding.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">Project scope remains stable throughout execution, with no material changes that would require significant replanning.</p>
+    </div>
+    <div class="assumption-item">
+      <div class="assumption-check">&#x2713;</div>
+      <p class="assumption-text">Weather conditions in Lisbon will remain sufficiently favorable to support operational drone flights during the pilot period.</p>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="footer-logo">NovaPharma</div>
+  <div class="footer-meta">
+    Drone Delivery Initiative &mdash; Group D, TP1 Class<br>
+    António Machado &middot; Clara Gonçalves &middot; Gonçalo Matos &middot; Margarida Sardinha &middot; Nayomi Assis
+  </div>
+</footer>
+
+<script>
+// ── SCROLL REVEAL ──
+const reveals = document.querySelectorAll('.reveal');
+const observer = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) { e.target.classList.add('visible'); }
+  });
+}, { threshold: 0.1 });
+reveals.forEach(r => observer.observe(r));
+
+// ── MAP ──
+const pharmacies = [
+  { name: 'Farmácia Central — Chiado', area: 'Rua Garrett, Chiado', lat: 38.7121, lng: -9.1427, radius: 2500 },
+  { name: 'Farmácia Baixa — Rossio',   area: 'Praça Dom Pedro IV, Rossio', lat: 38.7139, lng: -9.1383, radius: 2500 },
+  { name: 'Farmácia Avenida — Marquês', area: 'Av. da Liberdade', lat: 38.7234, lng: -9.1493, radius: 2500 },
+  { name: 'Farmácia Belém',            area: 'Rua de Belém', lat: 38.6975, lng: -9.2072, radius: 3000 },
+  { name: 'Farmácia Parque — Saldanha', area: 'Av. Fontes Pereira de Melo', lat: 38.7330, lng: -9.1467, radius: 2500 },
+];
+
+const map = L.map('pharmacy-map', {
+  center: [38.716, -9.155],
+  zoom: 12,
+  zoomControl: true,
+  scrollWheelZoom: false,
+});
+
+L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
+  attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+  subdomains: 'abcd',
+  maxZoom: 19
+}).addTo(map);
+
+const markers = [];
+const circles = [];
+
+const pharmacyIcon = L.divIcon({
+  className: '',
+  html: `<div style="width:16px;height:16px;background:#C8302A;border-radius:50%;border:3px solid rgba(200,48,42,0.3);box-shadow:0 0 12px rgba(200,48,42,0.6);"></div>`,
+  iconSize: [16, 16],
+  iconAnchor: [8, 8],
+});
+
+pharmacies.forEach((p, i) => {
+  const marker = L.marker([p.lat, p.lng], { icon: pharmacyIcon })
+    .addTo(map)
+    .bindPopup(`<div class="pharmacy-popup"><strong>${p.name}</strong><span>${p.area}</span></div>`);
+
+  const circle = L.circle([p.lat, p.lng], {
+    radius: p.radius,
+    color: '#C8302A',
+    fillColor: '#C8302A',
+    fillOpacity: 0.07,
+    weight: 1,
+    opacity: 0.4,
+  }).addTo(map);
+
+  markers.push(marker);
+  circles.push(circle);
+});
+
+function selectPharmacy(idx) {
+  document.querySelectorAll('.pharmacy-card').forEach((c, i) => {
+    c.classList.toggle('active', i === idx);
+  });
+  map.flyTo([pharmacies[idx].lat, pharmacies[idx].lng], 14, { duration: 1 });
+  markers[idx].openPopup();
+}
+
+// ── GANTT hover tooltips (CSS handles via :hover) ──
+
+// ── Budget bars animate on scroll ──
+const budgetSection = document.getElementById('budget');
+const budgetObserver = new IntersectionObserver((entries) => {
+  if (entries[0].isIntersecting) {
+    document.querySelectorAll('.budget-bar-fill').forEach(b => {
+      const w = b.style.width;
+      b.style.width = '0';
+      setTimeout(() => { b.style.width = w; }, 100);
+    });
+    budgetObserver.disconnect();
+  }
+}, { threshold: 0.3 });
+budgetObserver.observe(budgetSection);
+</script>
+</body>
+</html>
